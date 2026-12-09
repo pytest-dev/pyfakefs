@@ -941,6 +941,16 @@ class FakePathlibPathFileOperationTest(RealPathlibTestCase):
         path.write_text("1\r\n2\n3\r4", newline="\r", encoding="utf8")
         self.check_contents(path, b"1\r\r2\r3\r4")
 
+    @unittest.skipIf(
+        sys.version_info < (3, 13),
+        "newline argument of read_text new in Python 3.13",
+    )
+    def test_read_text_with_newline_arg(self):
+        path = self.path(self.make_path("some_file"))
+        path.write_bytes(b"1\r\n2\n3\r4")
+        self.assertEqual(path.read_text(newline="", encoding="utf8"), "1\r\n2\n3\r4")
+        self.assertEqual(path.read_text(newline=None, encoding="utf8"), "1\n2\n3\n4")
+
     def test_read_bytes(self):
         path_name = self.make_path("binary_file")
         self.create_file(path_name, contents=b"Binary file contents")
