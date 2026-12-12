@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* `os.sendfile` now accepts the `out_fd` and `in_fd` keyword arguments
+  as the real function does
+
 * fixed `fnmatch.filter` and `glob.glob` not matching uppercase filenames when
   simulating Windows under Posix
   (see [issue #1345](https://github.com/pytest-dev/pyfakefs/issues/1345))

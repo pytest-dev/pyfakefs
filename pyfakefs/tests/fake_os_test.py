@@ -4924,6 +4924,20 @@ class FakeOsModuleLowLevelFileOpTest(FakeOsModuleTestBase):
         with self.open(dst_file_path, encoding="utf8") as f:
             self.assertEqual("tes", f.read())
 
+    def test_sendfile_with_keyword_arguments(self):
+        self.check_linux_only()
+        src_file_path = self.make_path("foo")
+        dst_file_path = self.make_path("bar")
+        self.create_file(src_file_path, "testcontent")
+        self.create_file(dst_file_path)
+        fd1 = self.os.open(src_file_path, os.O_RDONLY)
+        fd2 = self.os.open(dst_file_path, os.O_RDWR)
+        self.os.sendfile(out_fd=fd2, in_fd=fd1, offset=0, count=3)
+        self.os.close(fd2)
+        self.os.close(fd1)
+        with self.open(dst_file_path, encoding="utf8") as f:
+            self.assertEqual("tes", f.read())
+
     def test_sendfile_with_offset(self):
         self.check_linux_only()
         src_file_path = self.make_path("foo")

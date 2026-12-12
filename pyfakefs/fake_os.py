@@ -1367,13 +1367,13 @@ class FakeOsModule:
             self.filesystem.raise_os_error(errno.EINVAL)
         self.filesystem.get_open_file(fd)
 
-    def sendfile(self, fd_out: int, fd_in: int, offset: int, count: int) -> int:
-        """Copy count bytes from file descriptor fd_in to file descriptor
-        fd_out starting at offset.
+    def sendfile(self, out_fd: int, in_fd: int, offset: int, count: int) -> int:
+        """Copy count bytes from file descriptor in_fd to file descriptor
+        out_fd starting at offset.
 
         Args:
-            fd_out: The file descriptor of the destination file.
-            fd_in: The file descriptor of the source file.
+            out_fd: The file descriptor of the destination file.
+            in_fd: The file descriptor of the source file.
             offset: The offset in bytes where to start the copy in the
                 source file. If `None` (Linux only), copying is started at
                 the current position, and the position is updated.
@@ -1381,18 +1381,18 @@ class FakeOsModule:
                 are copied (MacOs only).
 
         Raises:
-            OSError: If `fd_in` or `fd_out` is an invalid file descriptor.
-            TypeError: If `fd_in` or `fd_out` is not an integer.
+            OSError: If `in_fd` or `out_fd` is an invalid file descriptor.
+            TypeError: If `in_fd` or `out_fd` is not an integer.
             TypeError: If `offset` is None under MacOs.
         """
         if self.filesystem.is_windows_fs:
             raise AttributeError("module 'os' has no attribute 'sendfile'")
-        if 0 <= fd_in < NR_STD_STREAMS:
+        if 0 <= in_fd < NR_STD_STREAMS:
             self.filesystem.raise_os_error(errno.EINVAL)
-        if 0 <= fd_out < NR_STD_STREAMS:
+        if 0 <= out_fd < NR_STD_STREAMS:
             self.filesystem.raise_os_error(errno.EINVAL)
-        source = cast(FakeFileWrapper, self.filesystem.get_open_file(fd_in))
-        dest = cast(FakeFileWrapper, self.filesystem.get_open_file(fd_out))
+        source = cast(FakeFileWrapper, self.filesystem.get_open_file(in_fd))
+        dest = cast(FakeFileWrapper, self.filesystem.get_open_file(out_fd))
         if (
             self.filesystem.is_macos
             and dest.get_object().stat_result.st_mode & 0o777000 != S_IFSOCK
