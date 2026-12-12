@@ -144,6 +144,8 @@ class FakeOsModule:
             _dir += [
                 "getgid",
                 "getuid",
+                "pread",
+                "pwrite",
             ]
         return _dir
 
@@ -384,6 +386,62 @@ class FakeOsModule:
         file_handle.write(contents)
         file_handle.flush()
         return len(contents)
+
+    def pread(self, fd: int, n: int, offset: int) -> bytes:
+        """Read up to `n` bytes from a file descriptor at `offset`,
+        leaving the file position unchanged.
+
+        Args:
+            fd: An integer file descriptor for the file object requested.
+            n: Number of bytes to read from file.
+            offset: The position in the file to read from.
+
+        Returns:
+            Bytes read from file.
+
+        Raises:
+            OSError: bad file descriptor.
+            TypeError: if file descriptor is not an integer.
+        """
+        if self.filesystem.is_windows_fs:
+            raise AttributeError("module 'os' has no attribute 'pread'")
+        file_handle = self.filesystem.get_open_file(fd)
+        if not isinstance(file_handle, FakeFileWrapper):
+            self.filesystem.raise_os_error(errno.ESPIPE)
+        position = file_handle.tell()
+        file_handle.seek(offset)
+        try:
+            return self.read(fd, n)
+        finally:
+            file_handle.seek(position)
+
+    def pwrite(self, fd: int, contents: bytes, offset: int) -> int:
+        """Write bytes to a file descriptor at `offset`, leaving the file
+        position unchanged.
+
+        Args:
+            fd: An integer file descriptor for the file object requested.
+            contents: String of bytes to write to file.
+            offset: The position in the file to write to.
+
+        Returns:
+            Number of bytes written.
+
+        Raises:
+            OSError: bad file descriptor.
+            TypeError: if file descriptor is not an integer.
+        """
+        if self.filesystem.is_windows_fs:
+            raise AttributeError("module 'os' has no attribute 'pwrite'")
+        file_handle = self.filesystem.get_open_file(fd)
+        if not isinstance(file_handle, FakeFileWrapper):
+            self.filesystem.raise_os_error(errno.ESPIPE)
+        position = file_handle.tell()
+        file_handle.seek(offset)
+        try:
+            return self.write(fd, contents)
+        finally:
+            file_handle.seek(position)
 
     def lseek(self, fd: int, pos: int, whence: int):
         file_handle = self.filesystem.get_open_file(fd)
