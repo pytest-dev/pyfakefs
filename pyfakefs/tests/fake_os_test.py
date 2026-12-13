@@ -1540,6 +1540,43 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.check_windows_only()
         self.check_rmdir_raises_if_not_directory(errno.EACCES)
 
+    def test_rmdir_trailing_dot_posix(self):
+        self.check_posix_only()
+        directory = self.make_path("xyzzy")
+        self.create_dir(directory)
+        self.assert_raises_os_error(errno.EINVAL, self.os.rmdir, directory + "/.")
+        self.assertTrue(self.os.path.isdir(directory))
+        self.assert_raises_os_error(errno.EINVAL, self.os.rmdir, directory + "/./")
+        self.assertTrue(self.os.path.isdir(directory))
+        self.os.chdir(directory)
+        self.assert_raises_os_error(errno.EINVAL, self.os.rmdir, "./")
+        self.assertTrue(self.os.path.isdir(directory))
+
+    def test_rmdir_trailing_dot_bytes_posix(self):
+        self.check_posix_only()
+        directory = self.make_path("xyzzy")
+        self.create_dir(directory)
+        self.assert_raises_os_error(
+            errno.EINVAL, self.os.rmdir, self.os.fsencode(directory) + b"/."
+        )
+        self.assertTrue(self.os.path.isdir(directory))
+
+    def test_rmdir_trailing_dot_windows(self):
+        self.check_windows_only()
+        directory = self.make_path("xyzzy")
+        self.create_dir(directory)
+        self.os.rmdir(self.os.path.join(directory, "."))
+        self.assertFalse(self.os.path.exists(directory))
+
+    def test_rmdir_trailing_dotdot_macos(self):
+        self.check_macos_only()
+        parent = self.make_path("xyzzy")
+        child = self.os.path.join(parent, "sub")
+        self.create_dir(child)
+        self.assert_raises_os_error(errno.EINVAL, self.os.rmdir, child + "/..")
+        self.assertTrue(self.os.path.isdir(parent))
+        self.assertTrue(self.os.path.isdir(child))
+
     def test_rmdir_raises_if_not_exist(self):
         """Raises an exception if the target does not exist."""
         directory = self.make_path("xyzzy")
