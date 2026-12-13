@@ -1568,15 +1568,6 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.os.rmdir(self.os.path.join(directory, "."))
         self.assertFalse(self.os.path.exists(directory))
 
-    def test_rmdir_trailing_dotdot_macos(self):
-        self.check_macos_only()
-        parent = self.make_path("xyzzy")
-        child = self.os.path.join(parent, "sub")
-        self.create_dir(child)
-        self.assert_raises_os_error(errno.EINVAL, self.os.rmdir, child + "/..")
-        self.assertTrue(self.os.path.isdir(parent))
-        self.assertTrue(self.os.path.isdir(child))
-
     def test_rmdir_raises_if_not_exist(self):
         """Raises an exception if the target does not exist."""
         directory = self.make_path("xyzzy")

@@ -3407,9 +3407,7 @@ class FakeFilesystem:
                 alt_sep = self.get_alternative_path_separator(orig_target)
                 seps = sep if alt_sep is None else sep + alt_sep
                 _, tail = self.splitpath(orig_target.rstrip(seps))
-                if tail == dot or (
-                    self.is_macos and tail == matching_string(orig_target, "..")
-                ):
+                if tail == dot:
                     self.raise_os_error(errno.EINVAL, orig_target)
             if not self.is_windows_fs and self.islink(target_directory):
                 if allow_symlink:
