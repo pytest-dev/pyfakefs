@@ -7,9 +7,8 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
-* added fake implementations of `os.pread` and `os.pwrite` under Posix; they
-  were not patched before, so the fake file descriptor was passed to the real
-  functions, which read from or wrote to an unrelated real file
+* added support for fake `os.pread` and `os.pwrite` under Posix
+  (see [#1392](https://github.com/pytest-dev/pyfakefs/pull/1392))
 
 * `os.sendfile` now accepts the `out_fd` and `in_fd` keyword arguments
   as the real function does
