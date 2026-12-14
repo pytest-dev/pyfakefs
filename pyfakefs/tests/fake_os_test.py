@@ -4845,6 +4845,40 @@ class FakeOsModuleLowLevelFileOpTest(FakeOsModuleTestBase):
         self.assert_raises_os_error(errno.EBADF, self.os.write, fileno, new_contents)
         self.assert_raises_os_error(errno.EBADF, self.os.read, fileno, 10)
 
+    def test_pread(self):
+        self.check_posix_only()
+        file_path = self.make_path("file1")
+        self.create_file(file_path, contents=b"0123456789")
+        fd = self.os.open(file_path, os.O_RDONLY)
+        self.assertEqual(b"01", self.os.read(fd, 2))
+        self.assertEqual(b"5678", self.os.pread(fd, 4, 5))
+        self.assertEqual(b"89", self.os.pread(fd, 10, 8))
+        self.assertEqual(b"", self.os.pread(fd, 4, 20))
+        self.assertEqual(b"23", self.os.read(fd, 2))
+        self.os.close(fd)
+        self.assert_raises_os_error(errno.EBADF, self.os.pread, fd, 1, 0)
+
+    def test_pwrite(self):
+        self.check_posix_only()
+        file_path = self.make_path("file1")
+        self.create_file(file_path, contents=b"0123456789")
+        fd = self.os.open(file_path, os.O_RDWR)
+        self.assertEqual(b"01", self.os.read(fd, 2))
+        self.assertEqual(3, self.os.pwrite(fd, b"abc", 5))
+        self.assertEqual(2, self.os.pwrite(fd, b"xy", 12))
+        self.assertEqual(b"23", self.os.read(fd, 2))
+        self.os.close(fd)
+        self.check_contents(file_path, b"01234abc89\x00\x00xy")
+        self.assert_raises_os_error(errno.EBADF, self.os.pwrite, fd, b"x", 0)
+
+    def test_pread_pwrite_pipe(self):
+        self.check_posix_only()
+        read_fd, write_fd = self.os.pipe()
+        self.assert_raises_os_error(errno.ESPIPE, self.os.pwrite, write_fd, b"x", 0)
+        self.assert_raises_os_error(errno.ESPIPE, self.os.pread, read_fd, 1, 0)
+        self.os.close(read_fd)
+        self.os.close(write_fd)
+
     def test_write_from_different_f_ds(self):
         # Regression test for #211
         file_path = self.make_path("baz")

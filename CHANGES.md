@@ -11,6 +11,9 @@ The released versions correspond to PyPI releases.
   like `dir/.` with `EINVAL`
   (see [issue #1391](https://github.com/pytest-dev/pyfakefs/issues/1391))
 
+* added support for fake `os.pread` and `os.pwrite` under Posix
+  (see [#1392](https://github.com/pytest-dev/pyfakefs/pull/1392))
+
 * `os.sendfile` now accepts the `out_fd` and `in_fd` keyword arguments
   as the real function does
 
