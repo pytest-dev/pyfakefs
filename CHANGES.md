@@ -7,6 +7,10 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.rmdir` under Posix to reject paths ending with a dot path component
+  like `dir/.` with `EINVAL`
+  (see [issue #1391](https://github.com/pytest-dev/pyfakefs/issues/1391))
+
 * `os.sendfile` now accepts the `out_fd` and `in_fd` keyword arguments
   as the real function does
 

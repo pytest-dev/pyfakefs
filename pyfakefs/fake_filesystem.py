@@ -3404,16 +3404,14 @@ class FakeFilesystem:
         if self.confirmdir(target_directory, check_owner=True):
             if not self.is_windows_fs:
                 sep = self.get_path_separator(orig_target)
-                alt_sep = self.get_alternative_path_separator(orig_target)
-                seps = sep if alt_sep is None else sep + alt_sep
-                _, tail = self.splitpath(orig_target.rstrip(seps))
+                _, tail = self.splitpath(orig_target.rstrip(sep))
                 if tail == dot:
                     self.raise_os_error(errno.EINVAL, orig_target)
-            if not self.is_windows_fs and self.islink(target_directory):
-                if allow_symlink:
-                    return
-                if not ends_with_sep or not self.is_macos:
-                    self.raise_os_error(errno.ENOTDIR, target_directory)
+                if self.islink(target_directory):
+                    if allow_symlink:
+                        return
+                    if not ends_with_sep or not self.is_macos:
+                        self.raise_os_error(errno.ENOTDIR, target_directory)
 
             dir_object = self.resolve(target_directory, check_owner=True)
             if dir_object.entries:
