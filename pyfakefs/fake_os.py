@@ -1154,7 +1154,14 @@ class FakeOsModule:
             if mode & os.X_OK:
                 return stat_result.st_mode & 0o111 != 0
             return True
-        return (mode & ((stat_result.st_mode >> 6) & 7)) == mode
+        # select the permission class matching the current user
+        if get_uid() == stat_result.st_uid:
+            mode_bits = (stat_result.st_mode >> 6) & 7
+        elif get_gid() == stat_result.st_gid:
+            mode_bits = (stat_result.st_mode >> 3) & 7
+        else:
+            mode_bits = stat_result.st_mode & 7
+        return (mode & mode_bits) == mode
 
     def fchmod(
         self,

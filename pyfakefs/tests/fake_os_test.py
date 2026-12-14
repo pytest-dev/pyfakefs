@@ -2136,6 +2136,28 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
             self.assertFalse(self.os.access(path, self.os.W_OK))
             self.assertFalse(self.os.access(path, self.rw))
 
+    def test_access_other_owner(self):
+        # the permission class must be selected by the file owner,
+        # not always the owner bits (see #1394)
+        self.check_posix_only()
+        self.skip_root()
+        self.skip_real_fs()  # no access to another user in the real FS
+        path = self.make_path("some_file")
+        self.createTestFile(path)
+        self.os.chmod(path, 0o600)
+        self.os.chown(path, 12345, 12345)
+        self.assertTrue(self.os.access(path, self.os.F_OK))
+        self.assertFalse(self.os.access(path, self.os.R_OK))
+        self.assertFalse(self.os.access(path, self.os.W_OK))
+        self.assertFalse(self.os.access(path, self.rw))
+        path = self.make_path("other_file")
+        self.createTestFile(path)
+        self.os.chown(path, 12345, 12345)
+        self.os.chmod(path, 0o004)
+        self.assertTrue(self.os.access(path, self.os.F_OK))
+        self.assertTrue(self.os.access(path, self.os.R_OK))
+        self.assertFalse(self.os.access(path, self.os.W_OK))
+
     def test_access_symlink(self):
         skip_if_symlink_not_supported()
         self.skip_real_fs()
