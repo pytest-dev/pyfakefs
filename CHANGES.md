@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* added support for fake `os.pread` and `os.pwrite` under Posix
+  (see [#1392](https://github.com/pytest-dev/pyfakefs/pull/1392))
+
 * `os.sendfile` now accepts the `out_fd` and `in_fd` keyword arguments
   as the real function does
 
