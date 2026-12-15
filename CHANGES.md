@@ -7,6 +7,10 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.rmdir` under Posix to reject paths ending with a dot path component
+  like `dir/.` with `EINVAL`
+  (see [issue #1391](https://github.com/pytest-dev/pyfakefs/issues/1391))
+
 * added support for fake `os.pread` and `os.pwrite` under Posix
   (see [#1392](https://github.com/pytest-dev/pyfakefs/pull/1392))
 

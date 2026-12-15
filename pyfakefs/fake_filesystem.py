@@ -3394,17 +3394,24 @@ class FakeFilesystem:
             OSError: if removal failed per FakeFilesystem.RemoveObject.
                 Cannot remove '.'.
         """
-        if target_directory == matching_string(target_directory, "."):
+        dot = matching_string(target_directory, ".")
+        if target_directory == dot:
             error_nr = errno.EACCES if self.is_windows_fs else errno.EINVAL
             self.raise_os_error(error_nr, target_directory)
+        orig_target = target_directory
         ends_with_sep = self.ends_with_path_separator(target_directory)
         target_directory = self.absnormpath(target_directory)
         if self.confirmdir(target_directory, check_owner=True):
-            if not self.is_windows_fs and self.islink(target_directory):
-                if allow_symlink:
-                    return
-                if not ends_with_sep or not self.is_macos:
-                    self.raise_os_error(errno.ENOTDIR, target_directory)
+            if not self.is_windows_fs:
+                sep = self.get_path_separator(orig_target)
+                _, tail = self.splitpath(orig_target.rstrip(sep))
+                if tail == dot:
+                    self.raise_os_error(errno.EINVAL, orig_target)
+                if self.islink(target_directory):
+                    if allow_symlink:
+                        return
+                    if not ends_with_sep or not self.is_macos:
+                        self.raise_os_error(errno.ENOTDIR, target_directory)
 
             dir_object = self.resolve(target_directory, check_owner=True)
             if dir_object.entries:
