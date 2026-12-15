@@ -517,16 +517,9 @@ class FakeOsModule:
             ):
                 self.filesystem.raise_os_error(errno.EINVAL, str(path))
             raise
-        try:
-            self.filesystem.confirmdir(path)
-        except OSError as exc:
-            if exc.errno == errno.EACCES:
-                # no access rights to the parent directory - do nothing
-                return
-            raise
-        directory = self.filesystem.resolve(path)
-        # A full implementation would check permissions all the way
-        # up the tree.
+        # only search (execute) permission is needed for the target
+        # directory and all of its parents
+        directory = self.filesystem.confirmdir(path, check_read_perm=False)
         if not is_root() and not directory.has_permission(PERM_EXE):
             self.filesystem.raise_os_error(errno.EACCES, directory.name)
         self.filesystem.cwd = path  # type: ignore[assignment]

@@ -87,6 +87,56 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.create_file(filename)
         self.assert_raises_os_error(errno.ENOTDIR, self.os.chdir, filename)
 
+    def test_chdir_to_execute_only_dir_posix(self):
+        # regression test for #1395 - read permission is not needed
+        self.check_posix_only()
+        directory = self.make_path("foo")
+        self.create_dir(directory)
+        cwd = self.os.getcwd()
+        self.os.chmod(directory, 0o111)
+        try:
+            self.os.chdir(directory)
+            # use real path to handle symlink /var to /private/var in macOS
+            self.assertEqual(
+                os.path.realpath(self.os.getcwd()), os.path.realpath(directory)
+            )
+        finally:
+            self.os.chdir(cwd)
+            self.os.chmod(directory, 0o755)
+
+    def test_chdir_without_exe_permission_raises_posix(self):
+        # regression test for #1395
+        self.check_posix_only()
+        directory = self.make_path("foo")
+        self.create_dir(directory)
+        cwd = self.os.getcwd()
+        self.os.chmod(directory, 0o666)
+        try:
+            if not is_root():
+                self.assert_raises_os_error(errno.EACCES, self.os.chdir, directory)
+            else:
+                self.os.chdir(directory)
+        finally:
+            self.os.chdir(cwd)
+            self.os.chmod(directory, 0o755)
+
+    def test_chdir_without_parent_exe_permission_raises_posix(self):
+        # regression test for #1395
+        self.check_posix_only()
+        parent_dir = self.make_path("foo")
+        directory = self.os.path.join(parent_dir, "bar")
+        self.create_dir(directory)
+        cwd = self.os.getcwd()
+        self.os.chmod(parent_dir, 0o444)
+        try:
+            if not is_root():
+                self.assert_raises_os_error(errno.EACCES, self.os.chdir, directory)
+            else:
+                self.os.chdir(directory)
+        finally:
+            self.os.chdir(cwd)
+            self.os.chmod(parent_dir, 0o755)
+
     def test_consecutive_chdir(self):
         """Consecutive relative chdir calls should work."""
         dir1 = self.make_path("foo")
