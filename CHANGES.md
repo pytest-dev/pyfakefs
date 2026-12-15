@@ -52,6 +52,11 @@ The released versions correspond to PyPI releases.
   instead of always using the owner bits
   (see [issue #1394](https://github.com/pytest-dev/pyfakefs/issues/1394))
 
+* fixed `os.chdir` silently doing nothing on a permission error;
+  like the real `chdir`, it now only needs search (execute) permission
+  on the target directory and its parents
+  (see [issue #1395](https://github.com/pytest-dev/pyfakefs/issues/1395))
+
 ## [Version 6.3.2](https://pypi.python.org/pypi/pyfakefs/6.3.2) (2026-11-03)
 
 Fixes a regression in the latest release causing an exception if django was available.
