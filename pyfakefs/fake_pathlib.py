@@ -695,7 +695,7 @@ class FakePath(pathlib.Path):
         ) as f:
             return f.read()
 
-    def read_text(self, encoding=None, errors=None):
+    def read_text(self, encoding=None, errors=None, newline=None):
         """
         Open the fake file in text mode, read it, and close the file.
         """
@@ -706,6 +706,7 @@ class FakePath(pathlib.Path):
             mode="r",
             encoding=encoding,
             errors=errors,
+            newline=newline,
         ) as f:
             return f.read()
 
