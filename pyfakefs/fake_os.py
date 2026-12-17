@@ -931,6 +931,8 @@ class FakeOsModule:
             OSError: if target_directory does not exist or is not a directory.
             OSError: if target_directory is not empty.
         """
+        if not name:
+            self.filesystem.raise_os_error(errno.ENOENT, name)
         name = self.filesystem.absnormpath(name)
         directory = self.filesystem.confirmdir(name)
         if directory.entries:
