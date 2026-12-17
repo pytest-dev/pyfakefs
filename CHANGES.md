@@ -8,8 +8,8 @@ The released versions correspond to PyPI releases.
 ### Fixes
 
 * fixed `os.scandir`, `os.remove`, `os.unlink`, `os.rmdir`, `os.removedirs`,
-  `os.rename` and `os.replace` to raise `FileNotFoundError` for an empty path,
-  as the real functions do; `os.scandir("")` listed the root directory before
+  `os.rename` and `os.replace` to raise `FileNotFoundError` for an empty path
+  (see [#1399](https://github.com/pytest-dev/pyfakefs/pull/1399))
 
 * fixed `os.rmdir` under Posix to reject paths ending with a dot path component
   like `dir/.` with `EINVAL`

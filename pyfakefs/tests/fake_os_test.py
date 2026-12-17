@@ -550,7 +550,6 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(self.os.path.exists(file_path))
 
     def test_scandir_empty_path(self):
-        # an empty path is not the current directory (nor the root)
         self.assert_raises_os_error(errno.ENOENT, self.os.scandir, "")
 
     def test_readlink_ending_with_sep_posix(self):

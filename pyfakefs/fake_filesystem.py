@@ -2189,12 +2189,12 @@ class FakeFilesystem:
         """
         old_path = make_string_path(old_file_path)
         new_path = make_string_path(new_file_path)
-        check_for_null_bytes(old_path)
-        check_for_null_bytes(new_path)
         if not old_path:
             self.raise_os_error(errno.ENOENT, old_path)
         if not new_path:
             self.raise_os_error(errno.ENOENT, new_path)
+        check_for_null_bytes(old_path)
+        check_for_null_bytes(new_path)
         ends_with_sep = self.ends_with_path_separator(old_path)
         new_ends_with_sep = self.ends_with_path_separator(new_path)
         old_path = self.absnormpath(old_path)
@@ -3355,7 +3355,6 @@ class FakeFilesystem:
         """
         norm_path = make_string_path(path)
         if not norm_path:
-            # an empty path names no file, it is not the current directory
             self.raise_os_error(errno.ENOENT, norm_path)
         norm_path = self.absnormpath(norm_path)
         self._check_component_length(norm_path)
