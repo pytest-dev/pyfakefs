@@ -550,7 +550,11 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(self.os.path.exists(file_path))
 
     def test_scandir_empty_path(self):
-        self.assert_raises_os_error(errno.ENOENT, self.os.scandir, "")
+        if self.is_windows_fs and self.is_pypy:
+            names = [entry.name for entry in self.os.scandir("")]
+            self.assertEqual(sorted(self.os.listdir(".")), sorted(names))
+        else:
+            self.assert_raises_os_error(errno.ENOENT, self.os.scandir, "")
 
     def test_readlink_ending_with_sep_posix(self):
         # regression test for #359
