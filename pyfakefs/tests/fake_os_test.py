@@ -532,6 +532,30 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.check_posix_only()
         self.assert_raises_os_error(errno.ENOENT, self.os.readlink, "")
 
+    def test_remove_empty_path(self):
+        self.assert_raises_os_error(errno.ENOENT, self.os.remove, "")
+        self.assert_raises_os_error(errno.ENOENT, self.os.unlink, "")
+
+    def test_rmdir_empty_path(self):
+        self.assert_raises_os_error(errno.ENOENT, self.os.rmdir, "")
+        self.assert_raises_os_error(errno.ENOENT, self.os.removedirs, "")
+
+    def test_rename_empty_path(self):
+        file_path = self.make_path("foo")
+        self.create_file(file_path)
+        self.assert_raises_os_error(errno.ENOENT, self.os.rename, "", file_path)
+        self.assert_raises_os_error(errno.ENOENT, self.os.rename, file_path, "")
+        self.assert_raises_os_error(errno.ENOENT, self.os.replace, "", file_path)
+        self.assert_raises_os_error(errno.ENOENT, self.os.replace, file_path, "")
+        self.assertTrue(self.os.path.exists(file_path))
+
+    def test_scandir_empty_path(self):
+        if self.is_windows_fs and self.is_pypy:
+            names = [entry.name for entry in self.os.scandir("")]
+            self.assertEqual(sorted(self.os.listdir(".")), sorted(names))
+        else:
+            self.assert_raises_os_error(errno.ENOENT, self.os.scandir, "")
+
     def test_readlink_ending_with_sep_posix(self):
         # regression test for #359
         self.check_posix_only()

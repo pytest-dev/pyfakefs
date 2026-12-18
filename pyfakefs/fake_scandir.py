@@ -16,6 +16,7 @@ FakeFilesystem.
 
 from __future__ import annotations
 
+import errno
 import os
 import sys
 import weakref
@@ -150,7 +151,10 @@ class ScanDirIter:
             if path is None:
                 path = "."
             path = make_string_path(path)
-            self.abspath = self.filesystem.absnormpath(path)
+            # PyPy under Windows lists the current directory for an empty path
+            if not path and not (self.filesystem.is_windows_fs and IS_PYPY):
+                self.filesystem.raise_os_error(errno.ENOENT, path)
+            self.abspath = self.filesystem.absnormpath(path or ".")
             self.path = to_string(path)
         entries = self.filesystem.confirmdir(self.abspath, check_exe_perm=False).entries
         self.entry_iter = iter(tuple(entries))
