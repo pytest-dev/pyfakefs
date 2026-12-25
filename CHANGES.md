@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.rename` and `os.replace` raising `PermissionError` for a read-only
+  source under Windows; `os.replace` could also remove the target in this case
+
 * fixed `os.scandir`, `os.remove`, `os.unlink`, `os.rmdir`, `os.removedirs`,
   `os.rename` and `os.replace` to raise `FileNotFoundError` for an empty path
   (see [#1399](https://github.com/pytest-dev/pyfakefs/pull/1399))
