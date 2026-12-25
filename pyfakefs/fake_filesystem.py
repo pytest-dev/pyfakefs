@@ -2243,7 +2243,7 @@ class FakeFilesystem:
 
     def _do_rename(self, old_dir_object, old_name, new_dir_object, new_name):
         object_to_rename = old_dir_object.get_entry(old_name)
-        old_dir_object.remove_entry(old_name, recursive=False)
+        old_dir_object.remove_entry(old_name, recursive=False, check_read_only=False)
         object_to_rename.name = new_name
         new_name = new_dir_object._normalized_entryname(new_name)
         old_entry = (

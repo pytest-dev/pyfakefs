@@ -595,7 +595,12 @@ class FakeDirectory(FakeFile):
                 pathname_name = matching_names[0]
         return pathname_name
 
-    def remove_entry(self, pathname_name: str, recursive: bool = True) -> None:
+    def remove_entry(
+        self,
+        pathname_name: str,
+        recursive: bool = True,
+        check_read_only: bool = True,
+    ) -> None:
         """Removes the specified child file or directory.
 
         Args:
@@ -603,6 +608,9 @@ class FakeDirectory(FakeFile):
             recursive: If `True` (default), the entries in contained directories
                 are deleted first. Used to propagate removal errors
                 (e.g. permission problems) from contained entries.
+            check_read_only: (Windows only) If `True` (default), a read-only
+                entry cannot be removed. Set to `False` if the entry is only
+                moved, as Windows allows to rename read-only objects.
 
         Raises:
             KeyError: if no child exists by the specified name.
@@ -612,7 +620,11 @@ class FakeDirectory(FakeFile):
         pathname_name = self._normalized_entryname(pathname_name)
         entry = self.get_entry(pathname_name)
         if self.filesystem.is_windows_fs:
-            if not is_root() and entry.st_mode & helpers.PERM_WRITE == 0:
+            if (
+                check_read_only
+                and not is_root()
+                and entry.st_mode & helpers.PERM_WRITE == 0
+            ):
                 self.filesystem.raise_os_error(errno.EACCES, pathname_name)
             if self.filesystem.has_open_file(entry):
                 raise_error = True

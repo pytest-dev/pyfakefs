@@ -1413,6 +1413,55 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(self.os.path.exists(new_file_path))
         self.check_contents(new_file_path, "test contents 1")
 
+    def test_rename_read_only_file_windows(self):
+        self.check_windows_only()
+        source = self.make_path("source")
+        target = self.make_path("target")
+        self.create_file(source, contents="new")
+        self.os.chmod(source, 0o444)
+        self.os.rename(source, target)
+        self.assertFalse(self.os.path.exists(source))
+        self.check_contents(target, "new")
+        self.assertFalse(self.os.stat(target).st_mode & 0o222)
+        self.os.chmod(target, 0o666)
+
+    def test_replace_with_read_only_file_windows(self):
+        self.check_windows_only()
+        source = self.make_path("source")
+        target = self.make_path("target")
+        self.create_file(source, contents="new")
+        self.create_file(target, contents="old")
+        self.os.chmod(source, 0o444)
+        self.addCleanup(self.os.chmod, target, 0o666)
+        self.os.replace(source, target)
+        self.assertFalse(self.os.path.exists(source))
+        self.check_contents(target, "new")
+        self.assertFalse(self.os.stat(target).st_mode & 0o222)
+
+    def test_replace_onto_read_only_target_windows(self):
+        self.check_windows_only()
+        source = self.make_path("source")
+        target = self.make_path("target")
+        self.create_file(source, contents="new")
+        self.create_file(target, contents="old")
+        self.os.chmod(target, 0o444)
+        self.addCleanup(self.os.chmod, target, 0o666)
+        with self.assertRaises(PermissionError):
+            self.os.replace(source, target)
+        self.check_contents(source, "new")
+        self.check_contents(target, "old")
+
+    def test_rename_read_only_directory_windows(self):
+        self.check_windows_only()
+        source = self.make_path("source")
+        target = self.make_path("target")
+        self.create_dir(source)
+        self.os.chmod(source, 0o444)
+        self.os.rename(source, target)
+        self.assertFalse(self.os.path.exists(source))
+        self.assertTrue(self.os.path.isdir(target))
+        self.os.chmod(target, 0o777)
+
     def test_rename_to_nonexistent_dir(self):
         """Can rename a file to a name in a nonexistent dir."""
         directory = self.make_path("xyzzy")
