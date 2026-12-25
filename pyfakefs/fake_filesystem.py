@@ -189,55 +189,115 @@ class OpenFileTable:
     The position of an entry in `open_files` is its file descriptor number.
     Each entry holds the file wrappers opened under that descriptor, or
     `None` if the descriptor has been closed and can be reused.
+
+    Wrappers that are handed out to calling code (e.g. by `open()`) are
+    only referenced weakly: if the caller drops the last reference, the
+    wrapper is closed, mirroring the behavior of real file objects.
+    Wrappers that are only reachable through a file descriptor (e.g.
+    created by `os.open()`) are held strongly, as before.
     """
 
     def __init__(self) -> None:
-        self.open_files: list[list[AnyFileWrapper] | None] = []
-        # A heap containing all free positions in self.open_files list
+        # Each entry is a (weak reference, strong reference) pair; the
+        # strong reference is only set for descriptor-owned wrappers.
+        self._entries: list[
+            list[tuple[weakref.ReferenceType, AnyFileWrapper | None]] | None
+        ] = []
+        # A heap containing all free positions in self._entries list
         self._free_fd_heap: list[int] = []
+
+    @property
+    def open_files(self) -> list[list[AnyFileWrapper] | None]:
+        """The currently open file wrappers, by file descriptor."""
+        return [
+            None if entries is None else self._resolved(entries)
+            for entries in self._entries
+        ]
+
+    def _resolved(
+        self, entries: list[tuple[weakref.ReferenceType, AnyFileWrapper | None]]
+    ) -> list[AnyFileWrapper]:
+        """Return the live wrappers in an entry list, pruning dead ones."""
+        live = []
+        for ref, strong in entries[:]:
+            wrapper = strong if strong is not None else ref()
+            if wrapper is None:
+                entries.remove((ref, strong))
+            else:
+                live.append(wrapper)
+        return live
+
+    def _make_entry(
+        self, file_obj: AnyFileWrapper, weak: bool
+    ) -> tuple[weakref.ReferenceType, AnyFileWrapper | None]:
+        table_ref = weakref.ref(self)
+
+        def _on_dead(ref: weakref.ReferenceType) -> None:
+            table = table_ref()
+            wrapper = ref()
+            if table is not None and wrapper is not None:
+                try:
+                    wrapper.close()
+                except Exception:  # noqa:BLE001,S110
+                    pass
+
+        return (weakref.ref(file_obj, _on_dead), None if weak else file_obj)
 
     def clear(self) -> None:
         """Remove all open file descriptors."""
-        self.open_files.clear()
+        self._entries.clear()
         self._free_fd_heap.clear()
 
-    def add(self, file_obj: AnyFileWrapper, new_fd: int = -1) -> int:
+    def add(
+        self, file_obj: AnyFileWrapper, new_fd: int = -1, weak: bool = False
+    ) -> int:
         """Add file_obj to the open files and return its file descriptor.
 
         Args:
             file_obj: File object to be added to open files list.
             new_fd: The optional new file descriptor.
+            weak: If `True`, only a weak reference to the file object is
+                kept, so it is closed once the caller drops it.
 
         Returns:
             File descriptor number for the file object.
         """
+        entry = self._make_entry(file_obj, weak)
         if new_fd >= 0:
-            size = len(self.open_files)
+            size = len(self._entries)
             if new_fd < size:
-                open_files = self.open_files[new_fd]
-                if open_files:
-                    for f in open_files:
+                entries = self._entries[new_fd]
+                if entries:
+                    for f in self._resolved(entries):
                         try:
                             f.close()
                         except OSError:
                             pass
                 if new_fd in self._free_fd_heap:
                     self._free_fd_heap.remove(new_fd)
-                self.open_files[new_fd] = [file_obj]
+                self._entries[new_fd] = [entry]
             else:
                 for fd in range(size, new_fd):
-                    self.open_files.append([])
+                    self._entries.append([])
                     heapq.heappush(self._free_fd_heap, fd)
-                self.open_files.append([file_obj])
+                self._entries.append([entry])
             return new_fd
 
         if self._free_fd_heap:
             open_fd = heapq.heappop(self._free_fd_heap)
-            self.open_files[open_fd] = [file_obj]
+            self._entries[open_fd] = [entry]
             return open_fd
 
-        self.open_files.append([file_obj])
-        return len(self.open_files) - 1
+        self._entries.append([entry])
+        return len(self._entries) - 1
+
+    def append(
+        self, file_des: int, file_obj: AnyFileWrapper, weak: bool = False
+    ) -> None:
+        """Add file_obj to the wrappers already open under `file_des`."""
+        entries = self._entries[file_des]
+        assert entries is not None
+        entries.append(self._make_entry(file_obj, weak))
 
     def close(self, file_des: int) -> None:
         """Mark the given file descriptor as closed and free for reuse.
@@ -246,7 +306,7 @@ class OpenFileTable:
             file_des: Descriptor of file object to be removed from
             open files list.
         """
-        self.open_files[file_des] = None
+        self._entries[file_des] = None
         heapq.heappush(self._free_fd_heap, file_des)
 
     def get(self, file_des: int) -> AnyFileWrapper:
@@ -258,33 +318,40 @@ class OpenFileTable:
         """
         if not is_int_type(file_des):
             raise TypeError("an integer is required")
-        if file_des < len(self.open_files):
-            open_files = self.open_files[file_des]
-            if open_files:
-                return open_files[0]
+        if file_des < len(self._entries):
+            entries = self._entries[file_des]
+            if entries:
+                resolved = self._resolved(entries)
+                if resolved:
+                    return resolved[0]
         self._raise_bad_file_descriptor(file_des)
 
     def has_file(self, file_object: FakeFile) -> bool:
         """Return `True` if the given file object is open."""
-        return file_object in [
-            wrappers[0].get_object() for wrappers in self.open_files if wrappers
-        ]
+        return any(
+            resolved and resolved[0].get_object() is file_object
+            for resolved in (self._resolved(e) for e in self._entries if e)
+        )
 
     def is_open(self, file_obj: AnyFileWrapper) -> bool:
         """Return `True` if `file_obj` is open under its file descriptor."""
         fd = file_obj.filedes
-        if fd is not None and fd < len(self.open_files):
-            open_files = self.open_files[fd]
-            if open_files is not None and file_obj in open_files:
+        if fd is not None and fd < len(self._entries):
+            entries = self._entries[fd]
+            if entries is not None and file_obj in self._resolved(entries):
                 return True
         return False
 
     def remove(self, file_des: int, file_obj: AnyFileWrapper) -> None:
         """Remove `file_obj` from the files open under `file_des`, without
         closing the descriptor for other files sharing it."""
-        open_files = self.open_files[file_des]
-        assert open_files is not None
-        open_files.remove(file_obj)
+        entries = self._entries[file_des]
+        assert entries is not None
+        for entry in entries[:]:
+            ref, strong = entry
+            if (strong if strong is not None else ref()) is file_obj:
+                entries.remove(entry)
+                return
 
     @staticmethod
     def _raise_bad_file_descriptor(file_des: int) -> NoReturn:
@@ -1054,7 +1121,9 @@ class FakeFilesystem:
         file descriptor number."""
         return self.open_file_table.open_files
 
-    def add_open_file(self, file_obj: AnyFileWrapper, new_fd: int = -1) -> int:
+    def add_open_file(
+        self, file_obj: AnyFileWrapper, new_fd: int = -1, weak: bool = False
+    ) -> int:
         """Add file_obj to the list of open files on the filesystem.
         Used internally to manage open files.
 
@@ -1067,7 +1136,7 @@ class FakeFilesystem:
         Returns:
             File descriptor number for the file object.
         """
-        return self.open_file_table.add(file_obj, new_fd)
+        return self.open_file_table.add(file_obj, new_fd, weak=weak)
 
     def close_open_file(self, file_des: int) -> None:
         """Remove file object with given descriptor from the list

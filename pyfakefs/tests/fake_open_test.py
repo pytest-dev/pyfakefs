@@ -16,6 +16,7 @@
 """Unit tests for fake_open.FakeOsModule."""
 
 import errno
+import gc
 import io
 import os
 import stat
@@ -57,6 +58,23 @@ class FakeFileOpenTest(FakeFileOpenTestBase):
         """Expect raise when opening a file in a missing directory."""
         file_path = self.make_path("foo", "bar.txt")
         self.assert_raises_os_error(errno.ENOENT, self.open, file_path, "w")
+
+    def test_unclosed_file_contents_are_written(self):
+        # regression test for #1390: a file object that is never
+        # explicitly closed is closed (and flushed) once it is
+        # garbage collected, as with a real file system
+        file_path = self.make_path("foo.txt")
+        self.open(file_path, "w").write("hello")
+        gc.collect()
+        with self.open(file_path) as f:
+            self.assertEqual("hello", f.read())
+
+    def test_unclosed_binary_file_contents_are_written(self):
+        file_path = self.make_path("foo.bin")
+        self.open(file_path, "wb").write(b"hello")
+        gc.collect()
+        with self.open(file_path, "rb") as f:
+            self.assertEqual(b"hello", f.read())
 
     def test_delete_on_close(self):
         self.skip_real_fs()
