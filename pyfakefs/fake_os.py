@@ -664,9 +664,9 @@ class FakeOsModule:
         file_obj = self.filesystem.resolve(path, follow_symlinks, allow_fd=True)
         exists = attribute in file_obj.xattr
         if exists and flags == self.XATTR_CREATE:
-            self.filesystem.raise_os_error(errno.ENODATA, file_obj.path)
-        if not exists and flags == self.XATTR_REPLACE:
             self.filesystem.raise_os_error(errno.EEXIST, file_obj.path)
+        if not exists and flags == self.XATTR_REPLACE:
+            self.filesystem.raise_os_error(errno.ENODATA, file_obj.path)
         file_obj.xattr[attribute] = value
 
     def scandir(self, path: str = ".") -> ScanDirIter:

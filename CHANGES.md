@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.setxattr` raising swapped `ENODATA` and `EEXIST` errors for
+  `XATTR_CREATE` and `XATTR_REPLACE` under Linux
+
 * fixed `os.rename` and `os.replace` raising `PermissionError` for a read-only
   source under Windows; `os.replace` could also remove the target in this case
   (see [#1402](https://github.com/pytest-dev/pyfakefs/issues/1402))
