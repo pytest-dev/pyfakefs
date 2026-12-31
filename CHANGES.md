@@ -7,6 +7,8 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.lseek` returning `None` instead of the new file position
+
 * fixed `os.rename` and `os.replace` raising `PermissionError` for a read-only
   source under Windows; `os.replace` could also remove the target in this case
   (see [#1402](https://github.com/pytest-dev/pyfakefs/issues/1402))
