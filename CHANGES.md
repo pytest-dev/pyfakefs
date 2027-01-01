@@ -8,6 +8,11 @@ The released versions correspond to PyPI releases.
 ### Fixes
 
 * fixed `os.lseek` returning `None` instead of the new file position
+  (see [#1404](https://github.com/pytest-dev/pyfakefs/pull/1404))
+
+* fixed `shutil.disk_usage` returning usage for a path that does not exist
+  instead of raising `FileNotFoundError`
+  (see [#1406](https://github.com/pytest-dev/pyfakefs/pull/1406))
 
 * fixed `os.rename` and `os.replace` raising `PermissionError` for a read-only
   source under Windows; `os.replace` could also remove the target in this case

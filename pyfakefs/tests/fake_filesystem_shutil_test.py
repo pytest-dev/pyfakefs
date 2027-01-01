@@ -446,6 +446,13 @@ class FakeShutilModuleTest(RealFsTestCase):
         self.assertEqual(600, disk_usage.free)
         self.assertEqual((1000, 400, 600), disk_usage)
 
+    def test_disk_usage_missing_path(self):
+        if self.use_real_fs() and IS_PYPY and is_windows:
+            self.skipTest("real shutil.disk_usage is broken under PyPy on Windows")
+        missing_path = self.make_path("foo", "missing")
+        with self.assertRaises(FileNotFoundError):
+            shutil.disk_usage(missing_path)
+
     def create_mount_point(self):
         mount_point = "M:" if self.is_windows_fs else "/mount"
         self.fs.add_mount_point(mount_point, total_size=500)

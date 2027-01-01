@@ -138,6 +138,7 @@ class FakeShutilModule:
         Args:
           path: defines the filesystem device which is queried
         """
+        self.filesystem.resolve(path, check_read_perm=False, check_exe_perm=False)
         return self.filesystem.get_disk_usage(path)
 
     if sys.version_info >= (3, 12) and sys.platform == "win32":
