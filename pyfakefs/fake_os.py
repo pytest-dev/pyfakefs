@@ -1060,7 +1060,10 @@ class FakeOsModule:
         if isinstance(path, int):
             self.ftruncate(path, length)
             return
-        if length < 0 and not self.filesystem.is_windows_fs:
+        if length < 0 and (
+            not self.filesystem.is_windows_fs
+            or (IS_PYPY and sys.version_info >= (3, 12))
+        ):
             self.filesystem.raise_os_error(errno.EINVAL, path)
         file_object = self.filesystem.resolve(path)
         if not self.filesystem.is_windows_fs:
@@ -1094,7 +1097,7 @@ class FakeOsModule:
         if not isinstance(file_handle, FakeFileWrapper):
             self.filesystem.raise_os_error(errno.EBADF)
         if length < 0:
-            if self.filesystem.is_windows_fs and IS_PYPY:
+            if self.filesystem.is_windows_fs and IS_PYPY and sys.version_info < (3, 12):
                 # PyPy under Windows ignores a negative length
                 return
             self.filesystem.raise_os_error(errno.EINVAL)

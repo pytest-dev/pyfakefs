@@ -550,7 +550,7 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(self.os.path.exists(file_path))
 
     def test_scandir_empty_path(self):
-        if self.is_windows_fs and self.is_pypy:
+        if self.is_windows_fs and self.is_pypy and sys.version_info < (3, 12):
             names = [entry.name for entry in self.os.scandir("")]
             self.assertEqual(sorted(self.os.listdir(".")), sorted(names))
         else:
@@ -3424,13 +3424,13 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
     def test_truncate_negative_length(self):
         file_path = self.make_path("some_file")
         self.create_file(file_path, contents="0123456789")
-        if self.is_windows_fs:
+        if self.is_windows_fs and (not self.is_pypy or sys.version_info < (3, 12)):
             # CPython ignores the error from _chsize_s in os.truncate
             self.os.truncate(file_path, -1)
         else:
             self.assert_raises_os_error(errno.EINVAL, self.os.truncate, file_path, -1)
         fd = self.os.open(file_path, os.O_RDWR)
-        if self.is_windows_fs and self.is_pypy:
+        if self.is_windows_fs and self.is_pypy and sys.version_info < (3, 12):
             # PyPy under Windows ignores a negative length in os.ftruncate
             self.os.ftruncate(fd, -1)
         else:
@@ -5989,7 +5989,7 @@ class FakeScandirTest(FakeOsModuleTestBase):
         for item in dir_iter:
             if item.path == self.file_path:
                 scandir_stat_nlink = item.stat().st_nlink
-                if self.is_windows_fs and not IS_PYPY:
+                if self.is_windows_fs and (not IS_PYPY or sys.version_info >= (3, 12)):
                     self.assertEqual(0, scandir_stat_nlink)
                 else:
                     self.assertEqual(1, scandir_stat_nlink)

@@ -35,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, macOS-latest, windows-latest ]
-        python-version: [ "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "pypy-3.10", "pypy-3.11" ]
+        python-version: [ "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "pypy-3.11", "pypy-3.12" ]
 
     steps:
       - uses: actions/checkout@v7
@@ -78,13 +78,13 @@ jobs:
           fi
         shell: bash
       - name: Install extra dependencies
-        if: matrix.os != 'windows-latest' || !startsWith(matrix.python-version, 'pypy')
+        if: (!startsWith(matrix.python-version, 'pypy') || (matrix.os != 'windows-latest' && matrix.python-version != 'pypy-3.12') )
         run: |
           pip install --group extra
           pip install zstandard cffi  # needed to test #910
         shell: bash
       - name: Run unit tests with extra packages as non-root user
-        if: matrix.os != 'windows-latest' || !startsWith(matrix.python-version, 'pypy')
+        if: (!startsWith(matrix.python-version, 'pypy') || (matrix.os != 'windows-latest' && matrix.python-version != 'pypy-3.12') )
         run: |
           export PYTHON_ZSTANDARD_IMPORT_POLICY=cffi  # needed to test #910
           python -m pyfakefs.tests.all_tests
@@ -106,16 +106,19 @@ jobs:
       matrix:
         os: [ ubuntu-latest, windows-latest ]
         python-version: [ "3.10", "3.11", "3.12", "3.13" ]
-        pytest-version: [ 6.2.5, 7.0.1, 7.4.4, 8.0.2, 8.4.2, 9.0.3 ]
+        pytest-version: [ 6.2.5, 7.0.1, 7.4.4, 8.0.2, 8.4.2, 9.0.3, 9.2.0 ]
         include:
           - python-version: "3.14"
             pytest-version: 9.0.3
             os: ubuntu-latest
           - python-version: "3.14"
             pytest-version: 9.0.3
-            os: macOS-latest
-          - python-version: "3.14"
-            pytest-version: 9.0.3
+            os: windows-latest
+          - python-version: "3.15"
+            pytest-version: 9.2.0
+            os: ubuntu-latest
+          - python-version: "3.15"
+            pytest-version: 9.2.0
             os: windows-latest
     steps:
       - uses: actions/checkout@v7
