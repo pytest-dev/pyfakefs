@@ -138,9 +138,6 @@ class FakeShutilModule:
         Args:
           path: defines the filesystem device which is queried
         """
-        # The real shutil.disk_usage() stats the path, so it raises
-        # FileNotFoundError for a missing path (including a broken
-        # symlink) instead of reporting usage for some other device.
         self.filesystem.resolve(path, check_read_perm=False, check_exe_perm=False)
         return self.filesystem.get_disk_usage(path)
 

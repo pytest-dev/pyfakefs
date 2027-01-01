@@ -447,8 +447,6 @@ class FakeShutilModuleTest(RealFsTestCase):
         self.assertEqual((1000, 400, 600), disk_usage)
 
     def test_disk_usage_missing_path(self):
-        # Like the real shutil.disk_usage(), querying a path that does
-        # not exist raises instead of reporting usage for another device.
         missing_path = self.make_path("foo", "missing")
         with self.assertRaises(FileNotFoundError):
             shutil.disk_usage(missing_path)
