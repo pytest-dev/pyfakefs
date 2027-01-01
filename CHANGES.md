@@ -11,6 +11,9 @@ The released versions correspond to PyPI releases.
   `XATTR_CREATE` and `XATTR_REPLACE` under Linux
   (see [#1405](https://github.com/pytest-dev/pyfakefs/pull/1405))
 
+* fixed `os.lseek` returning `None` instead of the new file position
+  (see [#1404](https://github.com/pytest-dev/pyfakefs/pull/1404))
+
 * fixed `shutil.disk_usage` returning usage for a path that does not exist
   instead of raising `FileNotFoundError`
   (see [#1406](https://github.com/pytest-dev/pyfakefs/pull/1406))

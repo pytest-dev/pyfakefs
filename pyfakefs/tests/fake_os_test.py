@@ -3487,6 +3487,20 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertEqual(fd1, fd3)
         self.os.close(fd2)
 
+    def test_lseek(self):
+        file_path = self.make_path("foo.txt")
+        self.create_file(file_path, contents=b"abcdef")
+        fd = self.os.open(file_path, os.O_RDONLY)
+        try:
+            self.assertEqual(3, self.os.lseek(fd, 3, os.SEEK_SET))
+            self.assertEqual(5, self.os.lseek(fd, 2, os.SEEK_CUR))
+            self.assertEqual(6, self.os.lseek(fd, 0, os.SEEK_END))
+            self.assertEqual(b"", self.os.read(fd, 1))
+            self.assertEqual(2, self.os.lseek(fd, 2, os.SEEK_SET))
+            self.assertEqual(b"cd", self.os.read(fd, 2))
+        finally:
+            self.os.close(fd)
+
     def test_dup2_uses_existing_fd(self):
         with self.assertRaises(OSError) as cm:
             self.os.dup2(500, 501)

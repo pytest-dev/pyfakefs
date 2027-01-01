@@ -443,12 +443,11 @@ class FakeOsModule:
         finally:
             file_handle.seek(position)
 
-    def lseek(self, fd: int, pos: int, whence: int):
+    def lseek(self, fd: int, pos: int, whence: int) -> int:
         file_handle = self.filesystem.get_open_file(fd)
         if isinstance(file_handle, FakeFileWrapper):
-            file_handle.seek(pos, whence)
-        else:
-            self.filesystem.raise_os_error(errno.EBADF)
+            return file_handle.seek(pos, whence)
+        self.filesystem.raise_os_error(errno.EBADF)
 
     def pipe(self) -> tuple[int, int]:
         read_fd, write_fd = os.pipe()
