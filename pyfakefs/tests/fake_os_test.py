@@ -3365,6 +3365,12 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         with self.open(file_path, encoding="utf8") as f:
             self.assertEqual("0123456789", f.read())
 
+    def test_truncate_directory(self):
+        dir_path = self.make_path("foo")
+        self.create_dir(dir_path)
+        error = errno.EACCES if self.is_windows_fs else errno.EISDIR
+        self.assert_raises_os_error(error, self.os.truncate, dir_path, 10)
+
     def test_truncate_non_existing(self):
         self.assert_raises_os_error(errno.ENOENT, self.os.truncate, "foo", 10)
 

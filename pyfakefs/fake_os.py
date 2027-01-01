@@ -1066,11 +1066,12 @@ class FakeOsModule:
         file_object = self.filesystem.resolve(path)
         if not self.filesystem.is_windows_fs:
             self.filesystem.raise_for_filepath_ending_with_separator(path, file_object)
-        if (
-            not isinstance(file_object, FakeDirectory)
-            and not is_root()
-            and not file_object.has_permission(PERM_WRITE)
-        ):
+        if isinstance(file_object, FakeDirectory):
+            # a directory cannot be truncated; under Windows, opening it
+            # for writing fails with EACCES instead of EISDIR
+            error = errno.EACCES if self.filesystem.is_windows_fs else errno.EISDIR
+            self.filesystem.raise_os_error(error, path)
+        if not is_root() and not file_object.has_permission(PERM_WRITE):
             self.filesystem.raise_os_error(errno.EACCES, path)
         if length < 0:
             # under Windows, CPython ignores the error returned by _chsize_s,
