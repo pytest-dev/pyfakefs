@@ -376,7 +376,6 @@ In the test code, you should use path strings as global variables instead:
 
   import pathlib
 
-
   # use os.path functions:
   FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "file.csv")
   # or cast the Path object to str:

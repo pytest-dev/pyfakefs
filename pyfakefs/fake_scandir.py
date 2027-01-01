@@ -103,7 +103,9 @@ class DirEntry(os.PathLike):
             if self._statresult_symlink is None:
                 file_object = self.filesystem.resolve(self._abspath)
                 self._statresult_symlink = file_object.stat_result.copy()
-                if self.filesystem.is_windows_fs and not IS_PYPY:
+                if self.filesystem.is_windows_fs and (
+                    not IS_PYPY or sys.version_info >= (3, 12)
+                ):
                     self._statresult_symlink.st_nlink = 0
             return self._statresult_symlink
 
@@ -152,7 +154,9 @@ class ScanDirIter:
                 path = "."
             path = make_string_path(path)
             # PyPy under Windows lists the current directory for an empty path
-            if not path and not (self.filesystem.is_windows_fs and IS_PYPY):
+            if not path and not (
+                self.filesystem.is_windows_fs and IS_PYPY and sys.version_info < (3, 12)
+            ):
                 self.filesystem.raise_os_error(errno.ENOENT, path)
             self.abspath = self.filesystem.absnormpath(path or ".")
             self.path = to_string(path)

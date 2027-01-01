@@ -5,6 +5,10 @@ The released versions correspond to PyPI releases.
 
 ## Unreleased
 
+### Changes
+
+* removed official support for PyPy 3.10, added support for PyPy 3.12
+
 ### Fixes
 
 * fixed `os.setxattr` raising swapped `ENODATA` and `EEXIST` errors for
@@ -51,12 +55,10 @@ The released versions correspond to PyPI releases.
   `False` for such a path instead of raising
 
 * path operations on paths with too long path components now correctly raise
-  `ENAMETOOLONG` under Posix
-  (see [issue #1374](https://github.com/pytest-dev/pyfakefs/issues/1374))
+  `ENAMETOOLONG` under Posix (see [issue #1374](https://github.com/pytest-dev/pyfakefs/issues/1374))
 
 * path operations on paths containing an embedded null byte now raise
-  `ValueError` as in the real filesystem
-  (see [#1376](https://github.com/pytest-dev/pyfakefs/pull/1376))
+  `ValueError` as in the real filesystem (see [#1376](https://github.com/pytest-dev/pyfakefs/pull/1376))
 
 * fixed `os.makedirs` failing with `FileExistsError` when creating a fresh
   directory with a path ending in `/.` (e.g. `os.makedirs("foo/bar/.")`)
@@ -1527,7 +1529,7 @@ This is mostly a bug fix release, mainly for bugs found by
   ([#391](https://github.com/pytest-dev/pyfakefs/issues/391), [#395](https://github.com/pytest-dev/pyfakefs/issues/395),
   [#396](https://github.com/pytest-dev/pyfakefs/issues/396), [#389](https://github.com/pytest-dev/pyfakefs/issues/389),
   [#406](https://github.com/pytest-dev/pyfakefs/issues/406))
-    *
+  *
   `os.symlink`
   ([#371](https://github.com/pytest-dev/pyfakefs/issues/371), [#390](https://github.com/pytest-dev/pyfakefs/issues/390))
     * `os.path.isdir` ([#387](https://github.com/pytest-dev/pyfakefs/issues/387))
