@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.truncate` on a directory silently changing the directory size
+  instead of raising `IsADirectoryError` (`PermissionError` under Windows)
+
 * fixed `shutil.disk_usage` returning usage for a path that does not exist
   instead of raising `FileNotFoundError`
   (see [#1406](https://github.com/pytest-dev/pyfakefs/pull/1406))
