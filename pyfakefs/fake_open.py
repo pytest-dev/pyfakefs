@@ -273,12 +273,17 @@ class FakeFileOpen:
         )
         if filedes is not None:
             fakefile.filedes = filedes
-            # replace the file wrapper
-            open_files_list = self.filesystem.open_files[filedes]
-            assert open_files_list is not None
-            open_files_list.append(fakefile)
+            # add the wrapper to the files open under the descriptor;
+            # it is held weakly, so dropping it closes it as with
+            # real file objects (#1390)
+            self.filesystem.open_file_table.append(filedes, fakefile, weak=True)
         else:
-            fakefile.filedes = self.filesystem.add_open_file(fakefile)
+            # files opened via the low-level API are only reachable
+            # through their descriptor and are held strongly; files
+            # returned to the caller are held weakly (#1390)
+            fakefile.filedes = self.filesystem.add_open_file(
+                fakefile, weak=not self.raw_io
+            )
         return fakefile
 
     def _open_pipe_wrapper(self, filedes: int | None, mode: str) -> FakePipeWrapper:
@@ -299,7 +304,7 @@ class FakeFileOpen:
             existing_wrapper.can_write,
             mode,
         )
-        wrapper.filedes = self.filesystem.add_open_file(wrapper)
+        wrapper.filedes = self.filesystem.add_open_file(wrapper, weak=True)
         return wrapper
 
     @staticmethod

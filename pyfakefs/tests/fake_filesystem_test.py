@@ -2991,9 +2991,7 @@ class OpenFileTableTest(TestCase):
         wrapper1 = self.Wrapper()
         wrapper2 = self.Wrapper()
         fd = self.table.add(wrapper1)
-        open_files = self.table.open_files[fd]
-        assert open_files is not None
-        open_files.append(wrapper2)
+        self.table.append(fd, wrapper2)
         wrapper1.filedes = wrapper2.filedes = fd
         self.table.remove(fd, wrapper1)
         self.assertFalse(self.table.is_open(wrapper1))
@@ -3009,7 +3007,7 @@ class OpenFileTableTest(TestCase):
 
     def test_filesystem_uses_table(self):
         filesystem = fake_filesystem.FakeFilesystem()
-        self.assertIs(filesystem.open_files, filesystem.open_file_table.open_files)
+        self.assertEqual(filesystem.open_files, filesystem.open_file_table.open_files)
         file_obj = filesystem.create_file("/foo")
         fd = filesystem.add_open_file(self.Wrapper(file_obj))
         self.assertTrue(filesystem.open_file_table.has_file(file_obj))
