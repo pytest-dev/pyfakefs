@@ -7,6 +7,10 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.setxattr` raising swapped `ENODATA` and `EEXIST` errors for
+  `XATTR_CREATE` and `XATTR_REPLACE` under Linux
+  (see [#1405](https://github.com/pytest-dev/pyfakefs/pull/1405))
+
 * fixed `os.lseek` returning `None` instead of the new file position
   (see [#1404](https://github.com/pytest-dev/pyfakefs/pull/1404))
 

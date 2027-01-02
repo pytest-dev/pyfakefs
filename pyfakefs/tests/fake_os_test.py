@@ -6179,13 +6179,15 @@ class FakeExtendedAttributeTest(FakeOsModuleTestBase):
     def test_setxattr(self):
         with self.assertRaises(TypeError):
             self.os.setxattr(self.file_path, "test", "value")
-        with self.assertRaises(FileExistsError):
-            self.os.setxattr(self.file_path, "test", b"value", self.os.XATTR_REPLACE)
-        self.os.setxattr(self.file_path, "test", b"value")
-        self.assertEqual(b"value", self.os.getxattr(self.file_path, "test"))
         with self.assertRaises(OSError) as cm:
-            self.os.setxattr(self.file_path, "test", b"value", self.os.XATTR_CREATE)
+            self.os.setxattr(self.file_path, "test", b"value", self.os.XATTR_REPLACE)
         self.assertEqual(errno.ENODATA, cm.exception.errno)
+        self.os.setxattr(self.file_path, "test", b"value", self.os.XATTR_CREATE)
+        self.assertEqual(b"value", self.os.getxattr(self.file_path, "test"))
+        with self.assertRaises(FileExistsError):
+            self.os.setxattr(self.file_path, "test", b"value", self.os.XATTR_CREATE)
+        self.os.setxattr(self.file_path, "test", b"new_value", self.os.XATTR_REPLACE)
+        self.assertEqual(b"new_value", self.os.getxattr(self.file_path, "test"))
 
     def test_removeattr(self):
         self.os.removexattr(self.file_path, "test")
