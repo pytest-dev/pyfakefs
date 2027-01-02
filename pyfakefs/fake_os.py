@@ -930,23 +930,22 @@ class FakeOsModule:
             OSError: if target_directory does not exist or is not a directory.
             OSError: if target_directory is not empty.
         """
-        if not name:
-            self.filesystem.raise_os_error(errno.ENOENT, name)
-        name = self.filesystem.absnormpath(name)
-        directory = self.filesystem.confirmdir(name)
-        if directory.entries:
-            self.filesystem.raise_os_error(errno.ENOTEMPTY, self.path.basename(name))
-        else:
-            self.rmdir(name)
+        name = make_string_path(name)
+        self.rmdir(name)
         head, tail = self.path.split(name)
         if not tail:
             head, tail = self.path.split(head)
         while head and tail:
-            head_dir = self.filesystem.confirmdir(head)
-            if head_dir.entries:
+            try:
+                head_dir = self.filesystem.confirmdir(head)
+                if head_dir.entries:
+                    break
+                # only the top-level dir may not be a symlink
+                self.filesystem.rmdir(head, allow_symlink=True)
+            except OSError as exc:
+                if exc.errno == errno.EBUSY and self.filesystem._is_root_path(head):
+                    raise
                 break
-            # only the top-level dir may not be a symlink
-            self.filesystem.rmdir(head, allow_symlink=True)
             head, tail = self.path.split(head)
 
     def mkdir(

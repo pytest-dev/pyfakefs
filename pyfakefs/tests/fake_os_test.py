@@ -1817,6 +1817,79 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         # ensure that the symlink is not removed
         self.assertTrue(self.os.path.exists(dir_link))
 
+    def test_removedirs_relative_path_keeps_cwd(self):
+        work = self.make_path("work")
+        self.create_dir(self.os.path.join(work, "a", "b"))
+        cwd = self.os.getcwd()
+        try:
+            self.os.chdir(work)
+            self.os.removedirs(self.os.path.join("a", "b"))
+            self.assertTrue(self.os.path.exists(work))
+            self.assertFalse(self.os.path.exists(self.os.path.join(work, "a")))
+        finally:
+            self.os.chdir(cwd)
+
+    def test_removedirs_relative_dot_prefix_keeps_cwd(self):
+        work = self.make_path("work")
+        self.create_dir(self.os.path.join(work, "a", "b"))
+        cwd = self.os.getcwd()
+        try:
+            self.os.chdir(work)
+            self.os.removedirs(self.os.path.join(".", "a", "b") + self.os.path.sep)
+            self.assertTrue(self.os.path.exists(work))
+            self.assertFalse(self.os.path.exists(self.os.path.join(work, "a")))
+        finally:
+            self.os.chdir(cwd)
+
+    def test_removedirs_trailing_dot_posix(self):
+        self.check_posix_only()
+        directory = self.make_path("foo")
+        self.create_dir(directory)
+        self.assert_raises_os_error(errno.EINVAL, self.os.removedirs, directory + "/.")
+        self.assertTrue(self.os.path.isdir(directory))
+
+    def test_removedirs_symlink_to_nonempty_dir_posix(self):
+        self.check_posix_only()
+        dir_path = self.make_path("dir")
+        dir_link = self.make_path("dir_link")
+        self.create_dir(self.os.path.join(dir_path, "sub"))
+        self.os.symlink(dir_path, dir_link)
+        self.assert_raises_os_error(errno.ENOTDIR, self.os.removedirs, dir_link)
+        self.assertTrue(self.os.path.exists(self.os.path.join(dir_path, "sub")))
+
+    def test_removedirs_stops_on_unwritable_parent_posix(self):
+        self.check_posix_only()
+        if not is_root():
+            parent = self.make_path("keep")
+            child = self.os.path.join(parent, "a", "b")
+            self.create_dir(child)
+            self.os.chmod(parent, 0o555)
+            try:
+                self.os.removedirs(child)
+                self.assertFalse(self.os.path.exists(child))
+                self.assertTrue(self.os.path.exists(self.os.path.join(parent, "a")))
+            finally:
+                self.os.chmod(parent, 0o755)
+
+    def test_renames_relative_path_keeps_cwd(self):
+        work = self.make_path("work")
+        dest = self.make_path("dest")
+        self.create_dir(dest)
+        old_file = self.os.path.join(work, "old", "sub", "file.txt")
+        self.create_file(old_file)
+        cwd = self.os.getcwd()
+        try:
+            self.os.chdir(work)
+            self.os.renames(
+                self.os.path.join("old", "sub", "file.txt"),
+                self.os.path.join(dest, "file.txt"),
+            )
+            self.assertTrue(self.os.path.exists(work))
+            self.assertFalse(self.os.path.exists(self.os.path.join(work, "old")))
+            self.assertTrue(self.os.path.exists(self.os.path.join(dest, "file.txt")))
+        finally:
+            self.os.chdir(cwd)
+
     def test_mkdir(self):
         """mkdir can create a relative directory."""
         self.skip_real_fs()

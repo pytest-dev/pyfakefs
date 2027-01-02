@@ -11,6 +11,10 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* fixed `os.removedirs` (and `os.renames`) deleting the current working directory
+  and its ancestors for relative paths, and fixed trailing-dot, symlink, and
+  parent-error handling in `os.removedirs`
+
 * fixed `os.setxattr` raising swapped `ENODATA` and `EEXIST` errors for
   `XATTR_CREATE` and `XATTR_REPLACE` under Linux
   (see [#1405](https://github.com/pytest-dev/pyfakefs/pull/1405))
